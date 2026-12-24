@@ -100,11 +100,24 @@ async function binalariGetir() {
 
         const row = document.createElement("tr");
 
-        [bina.name, bina.address, countError ? "-" : count].forEach(value => {
+        [
+            bina.name,
+            bina.address,
+            countError ? "-" : count
+        ].forEach(value => {
             const cell = document.createElement("td");
             cell.textContent = value ?? "-";
             row.appendChild(cell);
         });
+
+        const actionCell = document.createElement("td");
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Sil";
+        deleteButton.onclick = () => binaSil(bina.id);
+
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
 
         list.appendChild(row);
     }
@@ -113,36 +126,67 @@ async function binalariGetir() {
     istatistikleriGuncelle();
 }
 
-binalariGetir();
 
+// BİNA SİL
 
-// DAİRE VE SAKİN YÖNETİMİ
+async function binaSil(id) {
+    const onay = confirm("Bu binayı silmek istediğinize emin misiniz?");
 
-async function binaSecenekleriniGetir() {
-    const { data, error } = await supabaseClient
-        .from("buildings")
-        .select("id, name");
+    if (!onay) return;
 
-    if (error) {
-        console.error(error.message);
+    const { count: apartmentCount, error: apartmentError } = await supabaseClient
+        .from("apartments")
+        .select("*", { count: "exact", head: true })
+        .eq("building_id", id);
+
+    if (apartmentError) {
+        alert("Daireler kontrol edilemedi: " + apartmentError.message);
         return;
     }
 
-    const select = document.getElementById("residentBuilding");
-    select.replaceChildren();
+    if (apartmentCount > 0) {
+        alert("Bu binaya bağlı daireler var. Önce daireleri kontrol edin. Bina silinmedi.");
+        return;
+    }
 
-    const firstOption = document.createElement("option");
-    firstOption.value = "";
-    firstOption.textContent = "Bina seçin";
-    select.appendChild(firstOption);
+    const { count: transactionCount, error: transactionError } = await supabaseClient
+        .from("transactions")
+        .select("*", { count: "exact", head: true })
+        .eq("building_id", id);
 
-    data.forEach(bina => {
-        const option = document.createElement("option");
-        option.value = bina.id;
-        option.textContent = bina.name;
-        select.appendChild(option);
-    });
+    if (transactionError) {
+        alert("Mali kayıtlar kontrol edilemedi: " + transactionError.message);
+        return;
+    }
+
+    if (transactionCount > 0) {
+        alert("Bu binaya bağlı gelir-gider kayıtları var. Bina silinmedi.");
+        return;
+    }
+
+    const { error } = await supabaseClient
+        .from("buildings")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        alert("Bina silinemedi: " + error.message);
+        return;
+    }
+
+    alert("Bina başarıyla silindi.");
+
+    binalariGetir();
+    binaSecenekleriniGetir();
+    daireleriGetir();
+    maliBinaSecenekleriniGetir();
+    istatistikleriGuncelle();
 }
+
+   
+
+
+// DAİRE VE SAKİN YÖNETİMİ
 
 function daireFormunuAc() {
     document.getElementById("residentForm").hidden = false;
@@ -153,16 +197,44 @@ function daireFormunuKapat() {
     document.getElementById("residentForm").hidden = true;
 }
 
+async function binaSecenekleriniGetir() {
+    const { data, error } = await supabaseClient
+        .from("buildings")
+        .select("id, name")
+        .order("name");
+
+    if (error) {
+        alert("Binalar alınamadı: " + error.message);
+        return;
+    }
+
+    const select = document.getElementById("residentBuilding");
+    select.replaceChildren();
+
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "Bina seçin";
+    select.appendChild(first);
+
+    data.forEach(bina => {
+        const option = document.createElement("option");
+        option.value = bina.id;
+        option.textContent = bina.name;
+        select.appendChild(option);
+    });
+}
+
 async function daireEkle() {
     const buildingId = document.getElementById("residentBuilding").value;
     const apartmentNumber = document.getElementById("apartmentNumber").value.trim();
-    const floor = document.getElementById("apartmentFloor").value;
+    const floor = Number(document.getElementById("apartmentFloor").value);
     const residentName = document.getElementById("residentName").value.trim();
     const residentPhone = document.getElementById("residentPhone").value.trim();
     const residentType = document.getElementById("residentType").value;
 
-    if (!buildingId || !apartmentNumber || !residentName || !residentType) {
-        alert("Lütfen zorunlu alanları doldurun.");
+    if (!buildingId || !apartmentNumber || !residentName || !residentType ||
+        document.getElementById("apartmentFloor").value === "") {
+        alert("Lütfen bütün alanları doldurun.");
         return;
     }
 
@@ -171,63 +243,133 @@ async function daireEkle() {
         .insert({
             building_id: buildingId,
             apartment_number: apartmentNumber,
-            floor: floor === "" ? null : Number(floor),
+            floor: floor,
             resident_name: residentName,
             resident_phone: residentPhone,
             resident_type: residentType
         });
 
     if (error) {
-        alert("Kayıt başarısız: " + error.message);
+        alert("Daire kaydedilemedi: " + error.message);
         return;
     }
 
-    alert("Daire başarıyla kaydedildi.");
+    alert("Daire ve sakin başarıyla kaydedildi.");
+
+    document.getElementById("apartmentNumber").value = "";
+    document.getElementById("apartmentFloor").value = "";
+    document.getElementById("residentName").value = "";
+    document.getElementById("residentPhone").value = "";
+    document.getElementById("residentType").value = "";
 
     daireFormunuKapat();
     daireleriGetir();
-    binalariGetir();
     istatistikleriGuncelle();
 }
 
 async function daireleriGetir() {
     const { data, error } = await supabaseClient
         .from("apartments")
-        .select("*, buildings(name)");
-
-    if (error) {
-        console.error("Daireler alınamadı:", error.message);
-        return;
-    }
+        .select(`
+            id,
+            apartment_number,
+            floor,
+            resident_name,
+            resident_phone,
+            resident_type,
+            buildings(name)
+        `)
+        .order("apartment_number");
 
     const list = document.getElementById("residentList");
     list.replaceChildren();
 
+    if (error) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 7;
+        cell.textContent = "Daireler alınamadı: " + error.message;
+        row.appendChild(cell);
+        list.appendChild(row);
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 7;
+        cell.textContent = "Henüz kayıtlı daire bulunmuyor.";
+        row.appendChild(cell);
+        list.appendChild(row);
+        return;
+    }
+
     data.forEach(daire => {
         const row = document.createElement("tr");
 
-        [
+        const values = [
             daire.buildings?.name || "-",
-            daire.apartment_number,
+            daire.apartment_number || "-",
             daire.floor ?? "-",
             daire.resident_name || "-",
             daire.resident_phone || "-",
             daire.resident_type || "-"
-        ].forEach(value => {
+        ];
+
+        values.forEach(value => {
             const cell = document.createElement("td");
             cell.textContent = value;
             row.appendChild(cell);
         });
 
+        const actionCell = document.createElement("td");
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Sil";
+        deleteButton.onclick = () => daireSil(daire.id);
+
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
         list.appendChild(row);
     });
 
     document.getElementById("totalApartments").textContent = data.length;
 }
 
+async function daireSil(id) {
+    const onay = confirm("Bu daireyi silmek istediğinize emin misiniz?");
+    if (!onay) return;
+
+    const { count, error: countError } = await supabaseClient
+        .from("dues")
+        .select("*", { count: "exact", head: true })
+        .eq("apartment_id", id);
+
+    if (countError) {
+        alert("Aidat kayıtları kontrol edilemedi: " + countError.message);
+        return;
+    }
+
+    if (count > 0) {
+        alert("Bu daireye ait aidat kayıtları var. Önce kayıtları kontrol edin.");
+        return;
+    }
+
+    const { error } = await supabaseClient
+        .from("apartments")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        alert("Daire silinemedi: " + error.message);
+        return;
+    }
+
+    alert("Daire başarıyla silindi.");
+    daireleriGetir();
+    istatistikleriGuncelle();
+}
+
 daireleriGetir();
-
-
 // AİDAT FORMU
 
 async function aidatFormunuAc() {
