@@ -1,0 +1,504 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bina Yönetim - Yönetici Paneli</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-page">
+
+<header class="admin-topbar">
+    <a href="index.html" class="admin-brand">
+        <span class="admin-brand-icon">B</span>
+        <span>
+            <strong>BİNA YÖNETİM</strong>
+            <small>YÖNETİCİ PANELİ</small>
+        </span>
+    </a>
+    <div class="admin-topbar-right">
+        <span class="admin-user-label">Yönetici hesabı</span>
+        <button id="logoutButton" class="admin-logout">Çıkış Yap</button>
+    </div>
+</header>
+
+<div class="admin-layout">
+
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-heading">MENÜ</div>
+        <nav class="admin-nav">
+            <a href="#genel-bakis" class="admin-nav-link active">
+                <span>⌂</span> Genel Bakış
+            </a>
+            <a href="#bina-yonetimi" class="admin-nav-link">
+                <span>▦</span> Bina Yönetimi
+            </a>
+            <a href="#daire-yonetimi" class="admin-nav-link">
+                <span>▤</span> Daire Yönetimi
+            </a>
+            <a href="#aidat-yonetimi" class="admin-nav-link">
+                <span>₺</span> Aidatlar
+            </a>
+            <a href="#odeme-gecmisi" class="admin-nav-link">
+                <span>↻</span> Ödeme Geçmişi
+            </a>
+            <a href="#gelir-gider" class="admin-nav-link">
+                <span>⇅</span> Gelir - Gider
+            </a>
+            <a href="#duyurular" class="admin-nav-link">
+                <span>▣</span> Duyurular
+            </a>
+            <a href="#bakim-talepleri" class="admin-nav-link">
+                <span>⚙</span> Bakım Talepleri
+            </a>
+            <a href="#iletisim-mesajlari" class="admin-nav-link">
+                <span>✉</span> İletişim Mesajları
+            </a>
+        </nav>
+
+        <div class="admin-sidebar-bottom">
+            <span class="admin-sidebar-status-dot"></span>
+            Sistem aktif
+            <small>Veritabanı: Supabase</small>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+
+        <section class="admin-overview" id="genel-bakis">
+            <div class="admin-page-heading">
+                <div>
+                    <span class="admin-eyebrow">YÖNETİM MERKEZİ</span>
+                    <h1>Genel Bakış</h1>
+                    <p>Bina ve site yönetiminizin genel durumunu buradan takip edin.</p>
+                </div>
+            </div>
+
+            <div id="adminContent">
+                <p>Yönetim paneli yükleniyor...</p>
+            </div>
+
+            <div class="dashboard-cards admin-stat-cards">
+                <div class="dashboard-card">
+                    <span>Toplam Bina</span>
+                    <h3 id="totalBuildings">0</h3>
+                    <small>Kayıtlı bina sayısı</small>
+                </div>
+                <div class="dashboard-card">
+                    <span>Toplam Daire</span>
+                    <h3 id="totalApartments">0</h3>
+                    <small>Kayıtlı daire sayısı</small>
+                </div>
+                <div class="dashboard-card">
+                    <span>Toplam Aidat</span>
+                    <h3 id="totalDues">0 TL</h3>
+                    <small>Aidat kayıtları</small>
+                </div>
+                <div class="dashboard-card">
+                    <span>Toplam Borç</span>
+                    <h3 id="totalDebt">0 TL</h3>
+                    <small>Bekleyen borçlar</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- BİNA YÖNETİMİ -->
+        <section class="admin-section building-management" id="bina-yonetimi">
+            <div class="section-heading">
+                <div>
+                    <h2>Bina ve Site Yönetimi</h2>
+                    <p>Kayıtlı binaları yönetin.</p>
+                </div>
+                <button onclick="binaFormunuAc()">+ Yeni Bina Ekle</button>
+            </div>
+
+            <div class="building-form admin-form" id="buildingForm" hidden>
+                <h3>Yeni Bina Kaydı</h3>
+                <input id="buildingName" placeholder="Bina / Site adı">
+                <input id="buildingAddress" placeholder="Adres">
+                <input id="buildingApartments" type="number" min="1" placeholder="Daire sayısı">
+                <button onclick="binaEkle()">Kaydet</button>
+                <button class="cancel-button" onclick="binaFormunuKapat()">İptal</button>
+            </div>
+
+            <div class="building-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bina Adı</th>
+                            <th>Adres</th>
+                            <th>Daire Sayısı</th>
+                        </tr>
+                    </thead>
+                    <tbody id="buildingList"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- DAİRE VE SAKİN YÖNETİMİ -->
+        <section class="admin-section resident-management" id="daire-yonetimi">
+            <div class="section-heading">
+                <div>
+                    <h2>Daire ve Sakin Yönetimi</h2>
+                    <p>Binalardaki daire ve sakin kayıtlarını yönetin.</p>
+                </div>
+                <button onclick="daireFormunuAc()">+ Yeni Daire Ekle</button>
+            </div>
+
+            <div id="residentForm" class="admin-form" hidden>
+                <h3>Yeni Daire Kaydı</h3>
+                <select id="residentBuilding">
+                    <option value="">Bina seçin</option>
+                </select>
+                <input id="apartmentNumber" placeholder="Daire numarası">
+                <input id="apartmentFloor" type="number" placeholder="Kat">
+                <input id="residentName" placeholder="Sakin adı soyadı">
+                <input id="residentPhone" type="tel" placeholder="Telefon numarası">
+                <select id="residentType">
+                    <option value="">Kişi türü seçin</option>
+                    <option value="Ev sahibi">Ev sahibi</option>
+                    <option value="Kiracı">Kiracı</option>
+                </select>
+                <button onclick="daireEkle()">Kaydet</button>
+                <button class="cancel-button" onclick="daireFormunuKapat()">İptal</button>
+            </div>
+
+            <div class="building-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bina</th>
+                            <th>Daire</th>
+                            <th>Kat</th>
+                            <th>Sakin</th>
+                            <th>Telefon</th>
+                            <th>Tür</th>
+                        </tr>
+                    </thead>
+                    <tbody id="residentList"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- AİDAT VE BORÇ YÖNETİMİ -->
+        <section class="admin-section resident-management" id="aidat-yonetimi">
+            <div class="section-heading">
+                <div>
+                    <h2>Aidat ve Borç Takibi</h2>
+                    <p>Dairelerin aidat ve ödeme kayıtlarını yönetin.</p>
+                </div>
+                <button onclick="aidatFormunuAc()">+ Yeni Aidat Ekle</button>
+            </div>
+
+            <div class="dashboard-cards admin-inner-cards">
+                <div class="dashboard-card">
+                    <span>Toplam Tahsilat</span>
+                    <h3 id="collectedDues">0 TL</h3>
+                </div>
+                <div class="dashboard-card">
+                    <span>Bekleyen Borç</span>
+                    <h3 id="pendingDues">0 TL</h3>
+                </div>
+                <div class="dashboard-card">
+                    <span>Ödenen Aidat</span>
+                    <h3 id="paidDuesCount">0</h3>
+                </div>
+                <div class="dashboard-card">
+                    <span>Ödenmeyen Aidat</span>
+                    <h3 id="unpaidDuesCount">0</h3>
+                </div>
+            </div>
+
+            <div id="duesForm" class="admin-form" hidden>
+                <h3>Yeni Aidat Kaydı</h3>
+                <select id="duesBuilding">
+                    <option value="">Bina seçin</option>
+                </select>
+                <input id="duesMonth" type="month">
+                <input id="duesAmount" type="number" min="0" placeholder="Aidat tutarı (TL)">
+                <button onclick="aidatEkle()">Kaydet</button>
+                <button class="cancel-button" onclick="aidatFormunuKapat()">İptal</button>
+            </div>
+
+            <div class="building-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bina</th>
+                            <th>Daire</th>
+                            <th>Sakin</th>
+                            <th>Dönem</th>
+                            <th>Aidat Tutarı</th>
+                            <th>Ödeme Durumu</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="duesList"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ÖDEME GEÇMİŞİ -->
+        <section class="admin-section resident-management" id="odeme-gecmisi">
+            <div class="section-heading">
+                <div>
+                    <h2>Ödeme Geçmişi</h2>
+                    <p>Yapılan ödeme ve tahsilat işlemlerini görüntüleyin.</p>
+                </div>
+                <button onclick="odemeGecmisiniGetir()">Yenile</button>
+            </div>
+
+            <div class="building-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bina</th>
+                            <th>Daire</th>
+                            <th>Sakin</th>
+                            <th>Dönem</th>
+                            <th>Tutar</th>
+                            <th>İşlem</th>
+                            <th>İşlem Tarihi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="paymentHistoryList"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- GELİR VE GİDER -->
+        <section class="admin-section resident-management" id="gelir-gider">
+            <div class="section-heading">
+                <div>
+                    <h2>Gelir ve Gider Yönetimi</h2>
+                    <p>Bina ve siteye ait tüm mali işlemleri yönetin.</p>
+                </div>
+                <button onclick="maliIslemFormunuAc()">+ Yeni İşlem Ekle</button>
+            </div>
+
+            <div class="dashboard-cards admin-inner-cards">
+                <div class="dashboard-card">
+                    <span>Toplam Gelir</span>
+                    <h3 id="totalIncome">0 TL</h3>
+                </div>
+                <div class="dashboard-card">
+                    <span>Toplam Gider</span>
+                    <h3 id="totalExpense">0 TL</h3>
+                </div>
+                <div class="dashboard-card">
+                    <span>Kalan Bakiye</span>
+                    <h3 id="totalBalance">0 TL</h3>
+                </div>
+            </div>
+
+            <div id="financeForm" class="admin-form" hidden>
+                <h3 id="financeFormTitle">Yeni Gelir / Gider Kaydı</h3>
+                <input type="hidden" id="transactionId">
+
+                <label for="financeType">İşlem türü</label>
+                <select id="financeType">
+                    <option value="income">Gelir</option>
+                    <option value="expense">Gider</option>
+                </select>
+
+                <label for="financeCategory">Kategori</label>
+                <select id="financeCategory">
+                    <option value="Aidat dışı gelir">Aidat dışı gelir</option>
+                    <option value="Bakım">Bakım</option>
+                    <option value="Temizlik">Temizlik</option>
+                    <option value="Elektrik">Elektrik</option>
+                    <option value="Su">Su</option>
+                    <option value="Asansör">Asansör</option>
+                    <option value="Personel">Personel</option>
+                    <option value="Onarım">Onarım</option>
+                    <option value="Malzeme">Malzeme</option>
+                    <option value="Vergi ve resmi gider">Vergi ve resmi gider</option>
+                    <option value="Diğer">Diğer</option>
+                </select>
+
+                <label for="financeBuilding">İlgili bina</label>
+                <select id="financeBuilding">
+                    <option value="">Genel işlem / Bina seçilmedi</option>
+                </select>
+
+                <label for="financeDescription">Açıklama</label>
+                <input id="financeDescription" type="text" placeholder="İşlem açıklaması">
+
+                <label for="financeAmount">Tutar (TL)</label>
+                <input id="financeAmount" type="number" min="0.01" step="0.01" placeholder="Tutar">
+
+                <label for="financeDate">İşlem tarihi</label>
+                <input id="financeDate" type="date">
+
+                <button id="financeSaveButton" onclick="maliIslemKaydet()">Kaydet</button>
+                <button type="button" class="cancel-button" onclick="maliIslemFormunuKapat()">İptal</button>
+            </div>
+
+            <div class="section-heading admin-subheading">
+                <div><h3>İşlem Kayıtları</h3></div>
+            </div>
+
+            <div class="finance-filters">
+                <select id="financeFilterType" onchange="maliIslemleriGetir()">
+                    <option value="all">Tüm işlemler</option>
+                    <option value="income">Sadece gelirler</option>
+                    <option value="expense">Sadece giderler</option>
+                </select>
+
+                <select id="financeFilterBuilding" onchange="maliIslemleriGetir()">
+                    <option value="all">Tüm binalar</option>
+                </select>
+
+                <input id="financeFilterMonth" type="month" onchange="maliIslemleriGetir()">
+                <button type="button" onclick="maliFiltreleriTemizle()">Filtreleri Temizle</button>
+            </div>
+
+            <div class="building-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>İşlem</th>
+                            <th>Kategori</th>
+                            <th>Bina</th>
+                            <th>Açıklama</th>
+                            <th>Tutar</th>
+                            <th>Tarih</th>
+                            <th>İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody id="financeList"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- DUYURULAR -->
+        <section class="admin-section resident-management" id="duyurular">
+            <div class="section-heading">
+                <div>
+                    <h2>Duyuru Yönetimi</h2>
+                    <p>Bina sakinlerine duyuru yayınlayın.</p>
+                </div>
+                <button onclick="duyuruFormunuAc()">+ Yeni Duyuru</button>
+            </div>
+
+            <div id="announcementForm" class="admin-form" hidden>
+                <h3>Yeni Duyuru Oluştur</h3>
+
+                <label for="announcementBuilding">Duyurunun yayınlanacağı bina</label>
+                <select id="announcementBuilding">
+                    <option value="">Bütün binalar</option>
+                </select>
+
+                <label for="announcementTitle">Duyuru başlığı</label>
+                <input id="announcementTitle" type="text" placeholder="Duyuru başlığı">
+
+                <label for="announcementContent">Duyuru içeriği</label>
+                <textarea id="announcementContent" placeholder="Duyuru içeriğini yazın..." rows="5"></textarea>
+
+                <button onclick="duyuruEkle()">Yayınla</button>
+                <button class="cancel-button" onclick="duyuruFormunuKapat()">İptal</button>
+            </div>
+
+            <div class="building-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Başlık</th>
+                            <th>Bina</th>
+                            <th>İçerik</th>
+                            <th>Tarih</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="announcementList"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- BAKIM VE ARIZA TALEPLERİ -->
+        <section class="admin-section resident-management" id="bakim-talepleri">
+            <div class="section-heading">
+                <div>
+                    <h2>Bakım ve Arıza Talepleri</h2>
+                    <p>Sakinlerden gelen talepleri görüntüleyin ve yönetin.</p>
+                </div>
+                <button onclick="sakinTalepleriniGetir()">Yenile</button>
+            </div>
+
+            <div class="building-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bina</th>
+                            <th>Daire</th>
+                            <th>Sakin</th>
+                            <th>Kategori</th>
+                            <th>Açıklama</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="residentRequestList"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- GELEN İLETİŞİM MESAJLARI -->
+        <section class="admin-section resident-management" id="iletisim-mesajlari">
+            <div class="section-heading">
+                <div>
+                    <h2>Gelen İletişim Mesajları</h2>
+                    <p>Web sitesinden gönderilen mesajları görüntüleyin.</p>
+                </div>
+                <button type="button" onclick="iletisimMesajlariniGetir()">Yenile</button>
+            </div>
+
+            <div class="building-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ad Soyad</th>
+                            <th>E-posta</th>
+                            <th>Telefon</th>
+                            <th>Konu</th>
+                            <th>Mesaj</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="contactMessagesList">
+                        <tr>
+                            <td colspan="7">Mesajlar yükleniyor...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="admin-footer">
+            <span>Bina Yönetim Sistemi</span>
+            <span>Yönetim Paneli</span>
+        </footer>
+
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="admin.js"></script>
+
+<script>
+document.querySelectorAll(".admin-nav-link").forEach(link => {
+    link.addEventListener("click", function () {
+        document.querySelectorAll(".admin-nav-link").forEach(item => {
+            item.classList.remove("active");
+        });
+        this.classList.add("active");
+    });
+});
+</script>
+
+</body>
+</html>
